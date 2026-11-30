@@ -1,28 +1,5 @@
 # Build your first Mistral agent
 
-**Title:** 
-
-Build your first Mistral agent in 40 minutes
-
-**Description:** 
-
-Build a support-ticket triage agent with the Mistral Agents SDK, one component at a time. Along the way, you'll learn what tools, approvals, skills, sandboxes, MCP servers and connectors do, and how each one controls what your agent is allowed to touch.
-
-**Audience:**
-
-- Beginner to intermediate Python developers building their first AI agent.
-- Developers who have called an LLM API before and want to understand what an agent adds.
-- Technical leads deciding between agents, workflows and plain code for a project.
-
-**Goals:**
-
-- Take developers from an empty folder to a working agent with tools, approvals, a skill and an MCP server in 40 minutes.
-- Explain the purpose of each agent component, and how authentication and authorization work for tools, MCP servers and connectors.
-
-utm_content: dev_agents_01
-
-# Build your first Mistral agent in 40 minutes
-
 The [Mistral Agents SDK](https://docs.mistral.ai/studio/agents) builds agents in Python that run on your laptop, on your own servers, or as managed agents on Mistral. An agent pairs a model with a harness. The model decides the next step, either to answer or to call a tool, and the harness runs that step, records it and hands the result back. You describe what the agent is for and what it's allowed to touch. The SDK runs the loop.
 
 In this tutorial, you'll build a ticket triage agent for a team that maintains open-source libraries. It reads support tickets from a mock helpdesk, decides how severe each one is using a written triage policy, researches the GitHub repositories that tickets mention, and escalates urgent tickets to the right team. Before it escalates anything, it asks a human for approval. It runs on [Mistral Large 4](https://mistral.ai/news/mistral-large-4/).
@@ -41,13 +18,16 @@ Each step adds one component to the same agent, so you can see what that compone
 #### What you'll need:
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), Astral's Python package manager. uv downloads Python 3.12 for you if you don't have it.
+
 - A Mistral API key from [Studio](https://console.mistral.ai). See [API keys](https://docs.mistral.ai/admin/identity-access/api-keys) if you haven't created one before.
+
 - A terminal and the editor of your choice.
+
 - A copy of the [workshop repo](https://github.com/jenperson/workshop-first-agent). It's optional, but it includes the finished reference solution, so you can catch up if you fall behind:
 
-  ```bash
-  git clone https://github.com/jenperson/workshop-first-agent.git
-  ```
+```bash
+git clone https://github.com/jenperson/workshop-first-agent.git
+```
 
 If you completed the pre-work, all of this is already installed. On Windows, use PowerShell and keep the [Windows companion sheet](WINDOWS.md) open: it has the PowerShell version of every command in this tutorial.
 
