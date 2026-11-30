@@ -1,0 +1,178 @@
+# Windows companion sheet
+
+The workshop guide (`README.md`) shows macOS and Linux commands. If you're on Windows, use **PowerShell** and the commands on this page instead. All the Python code in the guide is the same on every platform. Only the shell commands change.
+
+Keep this page open next to the guide. The sections follow the guide's steps in order.
+
+## Before you start
+
+### Check your processor
+
+Run this in PowerShell:
+
+```powershell
+$env:PROCESSOR_ARCHITECTURE
+```
+
+- **`AMD64`** (most Windows laptops): follow this page as written.
+- **`ARM64`** (Snapdragon / Copilot+ PCs and other ARM laptops): read [Windows on ARM](#windows-on-arm) first. One package the workshop needs doesn't ship a native ARM build yet.
+
+### Install uv
+
+If you didn't do the pre-work:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Close and reopen PowerShell, then check that `uv --version` works.
+
+## Set up the project
+
+### Initialize the project
+
+These are the same commands as in the guide:
+
+```powershell
+uv init --bare --python 3.12 --pin-python ticket-agent
+cd ticket-agent
+uv add "mistralai-agents[bashkit]==1.1.0"
+```
+
+Keep the quotes around `mistralai-agents[bashkit]==1.1.0`. Without them, PowerShell can misread the square brackets.
+
+### Add your API key
+
+PowerShell has no `touch` command. The safest way to create `.env` is to create it in your editor, put this one line in it, and save:
+
+```
+MISTRAL_API_KEY=your-key-here
+```
+
+To do it from PowerShell instead, use exactly this command:
+
+```powershell
+Set-Content -Path .env -Value "MISTRAL_API_KEY=your-key-here" -Encoding ascii
+```
+
+> **Don't use `echo "..." > .env`.** In Windows PowerShell 5.1 (the version built into Windows), `>` writes the file as UTF-16, and uv may not read the key from it. You'd see `Required environment variable is not set` even though the file looks right.
+
+To set the key for the current PowerShell window only, instead of using `.env`:
+
+```powershell
+$env:MISTRAL_API_KEY = "your-key-here"
+```
+
+### Confirm the install
+
+```powershell
+uv run agents --version
+```
+
+### Add the mock helpdesk
+
+Create the file, then paste the `helpdesk.py` code from the guide into it:
+
+```powershell
+New-Item helpdesk.py
+```
+
+## Create your first agent
+
+```powershell
+New-Item main.py
+```
+
+Paste the code from the guide, then run it with the same command as in the guide:
+
+```powershell
+uv run --env-file .env python main.py
+```
+
+The terminal chat is also the same:
+
+```powershell
+uv run --env-file .env agents chat
+```
+
+To leave the chat, type `/exit`. The guide's Ctrl+D shortcut is a macOS and Linux convention, so use `/exit` on Windows.
+
+## Give the agent tools · Require approval
+
+These steps change only `main.py`. Run commands are identical to the guide:
+
+```powershell
+uv run --env-file .env python main.py
+uv run --env-file .env agents chat -m "Triage every open ticket."
+```
+
+## Teach the agent a skill
+
+Create the skill folder and file. `New-Item` creates any missing parent folders for you:
+
+```powershell
+New-Item -ItemType Directory -Force skills\triage-policy
+New-Item skills\triage-policy\SKILL.md
+```
+
+Paste the `SKILL.md` content from the guide and save it. Run it:
+
+```powershell
+uv run --env-file .env python main.py
+```
+
+The sandbox in this step (`BashkitSandbox`) is a Bash interpreter built into the Python package. It doesn't need Git Bash, WSL or Docker on your machine.
+
+## Connect an external service with MCP · Return structured output · Run the agent
+
+These steps change only `main.py`. Run the same commands as above.
+
+## Catch up if you fall behind
+
+If the facilitator says to copy a checkpoint, run this from your `ticket-agent` folder. Replace `step3` with the step you need, and the path with wherever you saved the reference folder:
+
+```powershell
+Copy-Item ..\reference\ticket-agent\step3.py main.py -Force
+```
+
+For step 4 and later, also copy the skill:
+
+```powershell
+Copy-Item ..\reference\ticket-agent\skills . -Recurse -Force
+```
+
+## Quick translation table
+
+| macOS / Linux | Windows PowerShell |
+|---|---|
+| `touch main.py` | `New-Item main.py` |
+| `mkdir -p skills/triage-policy` | `New-Item -ItemType Directory -Force skills\triage-policy` |
+| `cp step3.py main.py` | `Copy-Item step3.py main.py -Force` |
+| `cp -r skills .` | `Copy-Item skills . -Recurse -Force` |
+| `export MISTRAL_API_KEY="..."` | `$env:MISTRAL_API_KEY = "..."` |
+| `echo "KEY=value" > .env` | `Set-Content -Path .env -Value "KEY=value" -Encoding ascii` |
+| Ctrl+D to exit the chat | `/exit` |
+| `uv ...` | `uv ...` (identical) |
+
+## Windows on ARM
+
+The workshop's sandbox package, `bashkit`, publishes builds for Windows x64 but not for Windows ARM64. Without a fix, `uv add` tries to compile it from source and fails.
+
+The fix is to use the x64 build of Python, which Windows on ARM runs through its built-in emulation. Create the project with this command instead of the one in "Initialize the project":
+
+```powershell
+uv init --bare --python cpython-3.12-windows-x86_64-none --pin-python ticket-agent
+cd ticket-agent
+uv add "mistralai-agents[bashkit]==1.1.0"
+```
+
+Everything else on this page stays the same. Emulated Python is somewhat slower, but the workshop's code spends most of its time waiting on the model, not computing.
+
+If that doesn't work on your machine, steps 1 to 3 (first agent, tools, approvals) don't need `bashkit`. Install with `uv add "mistralai-agents==1.1.0"`, follow along to the end of step 3, then pair with a neighbor for the remaining steps.
+
+## Troubleshooting
+
+- **`Required environment variable is not set: MISTRAL_CLIENT_API_KEY`:** the key isn't loaded. Check that `.env` contains the key line, that you saved it with an editor or with `Set-Content ... -Encoding ascii`, and that your command includes `--env-file .env`.
+- **`running scripts is disabled on this system`** when installing uv: use the exact install command above. It includes `-ExecutionPolicy ByPass` for that one command.
+- **`uv` isn't recognized** after installing: close and reopen PowerShell so it picks up the new PATH.
+- **`403 Forbidden` from a package index:** your company's package proxy is blocking a package. Tell the facilitator.

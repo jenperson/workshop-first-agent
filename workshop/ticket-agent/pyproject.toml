@@ -1,0 +1,13 @@
+[project]
+name = "ticket-agent"
+version = "0.1.0"
+description = "Workshop reference solution: a ticket triage agent built with the Mistral Agents SDK."
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "mistralai-agents[bashkit]==1.1.0",
+]
+
+[tool.uv]
+package = false
+# Some corporate package proxies block the newest cachetools release. An older one works the same.
+constraint-dependencies = ["cachetools<7.3.5"]

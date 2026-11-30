@@ -1,0 +1,17 @@
+# Working plan (kept local)
+PLAN.md
+
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.py[oc]
+uv.lock
+
+# Slides, speaker notes and build sources (kept local)
+slides/
+
+# OS
+.DS_Store
