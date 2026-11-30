@@ -43,6 +43,11 @@ Each step adds one component to the same agent, so you can see what that compone
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), Astral's Python package manager. uv downloads Python 3.12 for you if you don't have it.
 - A Mistral API key from [Studio](https://console.mistral.ai). See [API keys](https://docs.mistral.ai/admin/identity-access/api-keys) if you haven't created one before.
 - A terminal and the editor of your choice.
+- A copy of the [workshop repo](https://github.com/jenperson/workshop-first-agent). It's optional, but it includes the finished reference solution, so you can catch up if you fall behind:
+
+  ```bash
+  git clone https://github.com/jenperson/workshop-first-agent.git
+  ```
 
 If you completed the pre-work, all of this is already installed. On Windows, use PowerShell and keep the [Windows companion sheet](WINDOWS.md) open: it has the PowerShell version of every command in this tutorial.
 
@@ -57,6 +62,12 @@ If you completed the pre-work, all of this is already installed. On Windows, use
 7. Return structured output
 8. Run the agent
 
+Each step has a checkpoint in the repo's `workshop/ticket-agent-complete` folder. If you fall behind, copy the checkpoint for the step you're on over your `main.py` and keep going. For example, from your `ticket-agent` folder:
+
+```bash
+cp ../ticket-agent-complete/step3.py main.py
+```
+
 ## Set up the project
 
 *About 5 minutes.*
@@ -65,7 +76,7 @@ We'll create a minimal Python project, install the Agents SDK and add the mock h
 
 #### Initialize the project
 
-Use the following commands to create a project pinned to Python 3.12 and install the SDK:
+From the `workshop` folder of the repo, use the following commands to create a project pinned to Python 3.12 and install the SDK. If you're not using the repo, run them from any empty folder instead.
 
 ```bash
 uv init --bare --python 3.12 --pin-python ticket-agent
@@ -78,6 +89,7 @@ Open the `ticket-agent` folder in the IDE or editor of your choice.
 - `--bare` creates only a `pyproject.toml`, and `--pin-python` writes a `.python-version` file so every `uv run` uses 3.12. The SDK supports Python 3.12 to 3.14.
 - The `[bashkit]` extra installs `BashkitSandbox`, an in-process sandbox we'll use in step 5. It needs no Docker and no cloud account.
 - We pin the version because the Agents SDK is in public preview.
+- The repo's `.gitignore` excludes `workshop/ticket-agent`, so your code and your `.env` file stay out of the repo.
 
 #### Add your API key
 
@@ -113,7 +125,7 @@ In production, your tickets would live in a service such as Linear, Jira or GitH
 touch helpdesk.py
 ```
 
-This code block is lengthy, but not important to understanding agents. Add the following code to `helpdesk.py`:
+This code block is lengthy, but not important to understanding agents. Add the following code to `helpdesk.py`, or, if you're working in the repo, copy the finished file instead with `cp ../ticket-agent-complete/helpdesk.py .`:
 
 ```python
 """A mock helpdesk: the stand-in for a real ticketing system.
@@ -743,7 +755,7 @@ You just built a ticket triage agent that:
 
 You also learned how connectors act as the signed-in user, and how that differs from a service-account tool or a shared MCP credential.
 
-You now have the foundation you need to build agents that act safely on real systems. You can view the [complete reference solution](ticket-agent/), with a checkpoint file for every step.
+You now have the foundation you need to build agents that act safely on real systems. You can view the [complete reference solution](ticket-agent-complete/), with a checkpoint file for every step.
 
 #### Next steps
 

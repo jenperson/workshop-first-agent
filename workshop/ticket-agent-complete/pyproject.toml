@@ -1,5 +1,5 @@
 [project]
-name = "ticket-agent"
+name = "ticket-agent-complete"
 version = "0.1.0"
 description = "Workshop reference solution: a ticket triage agent built with the Mistral Agents SDK."
 requires-python = ">=3.12,<3.15"

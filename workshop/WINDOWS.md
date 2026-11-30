@@ -31,7 +31,7 @@ Close and reopen PowerShell, then check that `uv --version` works.
 
 ### Initialize the project
 
-These are the same commands as in the guide:
+These are the same commands as in the guide. Run them from the `workshop` folder of the repo, or from any empty folder if you're not using the repo:
 
 ```powershell
 uv init --bare --python 3.12 --pin-python ticket-agent
@@ -75,6 +75,12 @@ Create the file, then paste the `helpdesk.py` code from the guide into it:
 
 ```powershell
 New-Item helpdesk.py
+```
+
+If you're working in the repo, you can copy the finished file instead:
+
+```powershell
+Copy-Item ..\ticket-agent-complete\helpdesk.py .
 ```
 
 ## Create your first agent
@@ -129,16 +135,16 @@ These steps change only `main.py`. Run the same commands as above.
 
 ## Catch up if you fall behind
 
-If the facilitator says to copy a checkpoint, run this from your `ticket-agent` folder. Replace `step3` with the step you need, and the path with wherever you saved the reference folder:
+If the facilitator says to copy a checkpoint, run this from your `ticket-agent` folder inside the repo. Replace `step3` with the step you need:
 
 ```powershell
-Copy-Item ..\reference\ticket-agent\step3.py main.py -Force
+Copy-Item ..\ticket-agent-complete\step3.py main.py -Force
 ```
 
 For step 4 and later, also copy the skill:
 
 ```powershell
-Copy-Item ..\reference\ticket-agent\skills . -Recurse -Force
+Copy-Item ..\ticket-agent-complete\skills . -Recurse -Force
 ```
 
 ## Quick translation table
@@ -147,8 +153,8 @@ Copy-Item ..\reference\ticket-agent\skills . -Recurse -Force
 |---|---|
 | `touch main.py` | `New-Item main.py` |
 | `mkdir -p skills/triage-policy` | `New-Item -ItemType Directory -Force skills\triage-policy` |
-| `cp step3.py main.py` | `Copy-Item step3.py main.py -Force` |
-| `cp -r skills .` | `Copy-Item skills . -Recurse -Force` |
+| `cp ../ticket-agent-complete/step3.py main.py` | `Copy-Item ..\ticket-agent-complete\step3.py main.py -Force` |
+| `cp -r ../ticket-agent-complete/skills .` | `Copy-Item ..\ticket-agent-complete\skills . -Recurse -Force` |
 | `export MISTRAL_API_KEY="..."` | `$env:MISTRAL_API_KEY = "..."` |
 | `echo "KEY=value" > .env` | `Set-Content -Path .env -Value "KEY=value" -Encoding ascii` |
 | Ctrl+D to exit the chat | `/exit` |

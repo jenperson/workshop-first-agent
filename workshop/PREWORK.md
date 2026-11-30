@@ -44,7 +44,19 @@ On Windows ARM64, use the x64 Python build instead (see `WINDOWS.md`):
 uvx --python cpython-3.12-windows-x86_64-none --from "mistralai-agents[bashkit]==1.1.0" agents --version
 ```
 
-## 4. Optional: read ahead
+## 4. Get the workshop repo
+
+The repo has the workshop guide and a finished reference solution you can copy from if you fall behind. Clone it:
+
+```bash
+git clone https://github.com/jenperson/workshop-first-agent.git
+```
+
+No git? On the [repo page](https://github.com/jenperson/workshop-first-agent), select **Code**, then **Download ZIP**, and unzip it.
+
+During the workshop, you'll build your agent in the repo's `workshop` folder, next to the reference solution in `workshop/ticket-agent-complete`.
+
+## 5. Optional: read ahead
 
 - [What an agent is in the Agents SDK](https://docs.mistral.ai/studio/agents) (5 minutes)
 - [Choose between an agent, a workflow and an app](https://docs.mistral.ai/studio/choose-what-to-build) (3 minutes)

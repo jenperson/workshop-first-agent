@@ -4,6 +4,9 @@ PLAN.md
 # Secrets
 .env
 
+# Attendees build their own agent here during the workshop
+workshop/ticket-agent/
+
 # Python
 .venv/
 __pycache__/
