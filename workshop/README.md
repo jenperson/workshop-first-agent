@@ -6,6 +6,58 @@ In this tutorial, you'll build a ticket triage agent for a team that maintains o
 
 Each step adds one component to the same agent, so you can see what that component changes. Tools let the agent act. Approvals and a permission policy limit which of those actions run without a human. A skill gives the agent know-how it loads only when a task needs it, and the sandbox gives that skill somewhere to live. An MCP server connects the agent to an external service. The last step returns a typed result your code can use instead of free text.
 
+The finished agent fits together like this. Every call the model makes goes through the permission policy before it reaches a tool, a skill, an MCP server or a connector:
+
+```mermaid
+flowchart LR
+    app(["You or your app<br/>agent.run · agents chat"])
+
+    subgraph agent["ticket-triage-agent"]
+        direction TB
+        model["Model + instructions<br/>mistral-large-4"]
+        harness["Harness<br/>runs the loop"]
+        policy["Permission policy<br/>allow · ask · deny"]
+        model <-->|next step| harness
+        harness --> policy
+    end
+
+    subgraph reach["What the agent can reach"]
+        direction TB
+        tools["Your tools<br/>list_open_tickets<br/>get_ticket"]
+        human(["A human approves"])
+        escalate["Your tool<br/>escalate_ticket"]
+        sandbox["Sandbox: BashkitSandbox<br/>holds the triage-policy skill"]
+        mcp["MCP server: DeepWiki<br/>no credential needed"]
+        connector["Connector: Linear<br/>acts as the signed-in user"]
+    end
+
+    app -->|message| harness
+    harness -->|answer or TriageReport| app
+    policy -->|allow| tools
+    policy -->|ask| human
+    human --> escalate
+    policy -->|allow skill.read| sandbox
+    policy -->|"allow deepwiki.*"| mcp
+    policy -.->|read-along only| connector
+
+    classDef ink fill:#171722,stroke:#171722,color:#F5F4EF
+    classDef amber fill:#FFAF01,stroke:#FFAF01,color:#171722
+    classDef orange fill:#FF8204,stroke:#FF8204,color:#171722
+    classDef signature fill:#FA500F,stroke:#FA500F,color:#FFFFFF
+    classDef red fill:#E51300,stroke:#E51300,color:#FFFFFF
+    classDef deep fill:#C4001D,stroke:#C4001D,color:#FFFFFF
+    classDef later fill:#F5F4EF,stroke:#C4001D,stroke-dasharray:5 5,color:#171722
+    class app,human ink
+    class model amber
+    class harness orange
+    class policy signature
+    class tools,escalate red
+    class sandbox,mcp deep
+    class connector later
+    style agent fill:#F5F4EF,stroke:#B8B8CC,color:#171722
+    style reach fill:#F5F4EF,stroke:#B8B8CC,color:#171722
+```
+
 #### What you'll build:
 
 - A ticket triage agent built with the [Agents SDK](https://docs.mistral.ai/studio/agents) (`mistralai-agents`) and running on `mistral-large-4`.
