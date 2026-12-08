@@ -18,11 +18,8 @@ Each step adds one component to the same agent, so you can see what that compone
 #### What you'll need:
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), Astral's Python package manager. uv downloads Python 3.12 for you if you don't have it.
-
 - A Mistral API key from [Studio](https://console.mistral.ai). See [API keys](https://docs.mistral.ai/admin/identity-access/api-keys) if you haven't created one before.
-
 - A terminal and the editor of your choice.
-
 - A copy of the [workshop repo](https://github.com/jenperson/workshop-first-agent). It's optional, but it includes the finished reference solution, so you can catch up if you fall behind:
 
 ```bash
@@ -64,8 +61,6 @@ cd ticket-agent
 uv add "mistralai-agents[bashkit]==1.1.0"
 ```
 
-Open the `ticket-agent` folder in the IDE or editor of your choice.
-
 - `--bare` creates only a `pyproject.toml`, and `--pin-python` writes a `.python-version` file so every `uv run` uses 3.12. The SDK supports Python 3.12 to 3.14.
 - The `[bashkit]` extra installs `BashkitSandbox`, an in-process sandbox we'll use in step 5. It needs no Docker and no cloud account.
 - We pin the version because the Agents SDK is in public preview.
@@ -95,7 +90,7 @@ Use the following command to print the SDK version:
 uv run agents --version
 ```
 
-You should see `mistralai-agents 1.1.0`.
+You should see `mistralai-agents 1.1.0` or later.
 
 #### Add the mock helpdesk
 
@@ -320,7 +315,7 @@ The agent should call `list_open_tickets`, then `get_ticket` for the tickets it 
 
 *About 5 minutes.*
 
-Read-only tools are safe to run on their own. A tool that changes something, such as paging another team, should wait for a person. This is authorization *inside* the agent: deciding which of its actions run, which ask first and which never run.
+Read-only tools are safe to run on their own. A tool that changes something, such as paging another team, should often wait for a person. This is authorization *inside* the agent: deciding which of its actions run, which ask first and which never run.
 
 #### Add the escalation tool and a permission policy
 

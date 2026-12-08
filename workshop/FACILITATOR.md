@@ -62,7 +62,7 @@ Speaker notes are in `slides/speaker-notes.md`. The three ideas to land:
 
 ### Set up the project (0:15–0:20)
 
-- Put slide 15 (workshop credits) on screen and leave it there for the whole setup block. Attendees scan the QR code or open the link, sign in and redeem the code on the slide before their first `uv run`.
+- Put slide 16 (workshop credits) on screen and leave it there for the whole setup block. Attendees scan the QR code or open the link, sign in and redeem the code on the slide before their first `uv run`.
 
 - **Windows attendees:** point them to `WINDOWS.md` before you start. The three things that trip people up are:
   - No `touch`. Use `New-Item`.
