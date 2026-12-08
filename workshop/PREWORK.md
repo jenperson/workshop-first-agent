@@ -1,6 +1,6 @@
-# Before the workshop: Build your first Mistral agent
+# Before the workshop: Agents, Workflows, or Code? Build with Mistral
 
-Please complete these steps before the session. They take about 10 minutes, and they save 10 minutes of the hour for building.
+Please complete these steps before the session. They take about 10 minutes. The hands-on part of the workshop is 25 minutes, so there's no time to install tools during it: if you skip this, you'll spend the build waiting on downloads.
 
 ## 1. Install uv
 

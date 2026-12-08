@@ -99,7 +99,7 @@ cp ../ticket-agent-complete/step3.py main.py
 
 ## Set up the project
 
-*About 5 minutes.*
+*About 2 minutes, with the pre-work done.*
 
 We'll create a minimal Python project, install the Agents SDK and add the mock helpdesk the agent will work with.
 
@@ -210,7 +210,7 @@ The four tickets cover the range a triage agent sees: an outage, two how-to ques
 
 ## Create your first agent
 
-*About 4 minutes.*
+*About 3 minutes.*
 
 The smallest useful agent is a model plus instructions. It can't do anything yet, but it already runs in the same harness the finished agent will use.
 
@@ -278,7 +278,7 @@ The chat streams replies, shows each tool call as it runs and keeps the conversa
 
 ## Give the agent tools
 
-*About 7 minutes.*
+*About 5 minutes.*
 
 So far the model can only talk. Tools are what make it an agent. A tool is a Python function the model can decide to call, and the harness runs it and sends the result back to the model.
 
@@ -365,7 +365,7 @@ The agent should call `list_open_tickets`, then `get_ticket` for the tickets it 
 
 ## Require approval before the agent acts
 
-*About 5 minutes.*
+*About 4 minutes.*
 
 Read-only tools are safe to run on their own. A tool that changes something, such as paging another team, should often wait for a person. This is authorization *inside* the agent: deciding which of its actions run, which ask first and which never run.
 
@@ -487,7 +487,7 @@ uv run --env-file .env agents chat -m "Triage every open ticket."
 
 ## Teach the agent a skill
 
-*About 7 minutes.*
+*About 5 minutes.*
 
 The agent's severity calls are guesses right now. Your team has rules for this, and they're too long to put in `instructions` for every turn. A [skill](https://docs.mistral.ai/studio/agents/learn/agent/skills) is a set of instructions the agent loads only when a task needs them.
 
@@ -605,7 +605,7 @@ The tool calls now include `skill.read`. T-103 has a workaround (P3), but the cu
 
 ## Connect an external service with MCP
 
-*About 8 minutes.*
+*About 3 minutes.*
 
 So far everything the agent touches lives in your code. Real agents also reach external services. The Agents SDK offers two ways in, and the difference between them is **whose identity the agent uses**.
 
@@ -691,7 +691,7 @@ Authentication decides *who* the agent is when it calls a service. Authorization
 
 ## Return structured output
 
-*About 4 minutes.*
+*About 2 minutes.*
 
 Text is good for people. Code that runs after the agent, such as a dashboard or a ticket update, needs fields it can read. Pass a Pydantic model as `output_type`, and the agent's final answer comes back as an instance of it.
 
@@ -736,7 +736,7 @@ These updates make the following changes:
 
 ## Run the agent
 
-*About 3 minutes.*
+*Optional: try it after the session.*
 
 Let's run the finished agent both ways and check each component:
 
