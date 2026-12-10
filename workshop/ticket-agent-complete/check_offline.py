@@ -97,6 +97,22 @@ async def main() -> None:
     check("step3: denied escalation completes", isinstance(state, agents.Completed), state)
     check("step3: nothing escalated after deny", helpdesk.ESCALATIONS == [], helpdesk.ESCALATIONS)
 
+    # Step 3: escalating the same ticket twice is refused, even when a person approves both calls.
+    reset()
+    events = []
+    model = T.ScriptedModel([
+        T.call("escalate_ticket", ticket_id="T-101", team="platform", summary="Outage."),
+        T.call("escalate_ticket", ticket_id="T-101", team="platform", summary="Outage."),
+        T.reply("Escalated once."),
+    ])
+    state = await step3.agent.override(model=model).run(
+        "Escalate T-101", on_approval=lambda ctx, request: agents.AllowApproval(), on_event=events.append
+    )
+    check("step3: duplicate escalation turn completes", isinstance(state, agents.Completed), state)
+    check("step3: only one escalation recorded", len(helpdesk.ESCALATIONS) == 1, helpdesk.ESCALATIONS)
+    results = tool_results(events)
+    check("step3: second call is refused", results[-1][1] and "already escalated" in results[-1][2], results)
+
     # Step 4: the skill loads from the sandbox through the built-in skill tool, and the policy allows it.
     reset()
     events: list[object] = []
@@ -132,8 +148,9 @@ async def main() -> None:
         "reply_or_summary": "uv sync hangs behind a corporate proxy for an enterprise customer.",
     }
     model = T.ScriptedModel([T.reply(json.dumps(report))])
-    state = await step6.agent.override(model=model).run("Triage T-103", output_type=step6.TriageReport)
-    check("step6: structured turn completes", isinstance(state, agents.Completed), state)
+    state = await step6.reporter.override(model=model).run("T-103 triage text", output_type=step6.TriageReport)
+    check("step6: reporter turn completes", isinstance(state, agents.Completed), state)
+    check("step6: reporter has no tools to call", state.tool_calls == (), state.tool_calls)
     check("step6: output is a TriageReport", isinstance(state.output, step6.TriageReport), type(state.output))
     check("step6: fields parsed", state.output.severity == "P2" and state.output.team == "sdk", state.output)
 

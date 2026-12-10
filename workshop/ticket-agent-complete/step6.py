@@ -53,6 +53,9 @@ def escalate_ticket(
     """Escalate a ticket to another team. This pages that team, so use it only when the ticket needs them."""
     if ticket_id not in TICKETS:
         raise agents.ToolError(f"No ticket {ticket_id}. Call list_open_tickets to see valid IDs.")
+    if TICKETS[ticket_id]["status"] == "escalated":
+        # Side effects should be safe to repeat: a model can propose the same call twice.
+        raise agents.ToolError(f"{ticket_id} is already escalated. Don't escalate it again.")
     ESCALATIONS.append({"ticket_id": ticket_id, "team": team, "summary": summary})
     TICKETS[ticket_id]["status"] = "escalated"
     return f"Escalated {ticket_id} to the {team} team."
@@ -109,6 +112,15 @@ class TriageReport(BaseModel):
     reply_or_summary: str = Field(description="The reply to the customer, or the summary sent to the team.")
 
 
+# A second agent with no tools, used only to turn the triage into a typed report. Keeping structured
+# output on a tool-less call means a slow or retried formatting step can never trigger a side effect.
+reporter = agents.Agent(
+    model="mistral-medium-latest",
+    name="triage-reporter",
+    instructions="Turn a ticket triage into a structured report. Use only the facts you're given.",
+)
+
+
 async def ask_a_human(ctx: agents.ApprovalCallbackContext, request: agents.ApprovalRequest):
     """Answer an approval from the terminal. In a real app, this would be a button in your UI."""
     print(f"\nThe agent wants to call {request.tool.id} with {request.input}")
@@ -117,13 +129,13 @@ async def ask_a_human(ctx: agents.ApprovalCallbackContext, request: agents.Appro
 
 
 async def main() -> None:
-    result = await agent.run("Triage ticket T-103.", output_type=TriageReport, on_approval=ask_a_human)
-    if isinstance(result, agents.Completed):
-        report: TriageReport = result.output
-        print(report.model_dump_json(indent=2))
-        print("Tools called:", [call.name for call in result.tool_calls])
-    else:
+    result = await agent.run("Triage ticket T-103.", on_approval=ask_a_human)
+    if not isinstance(result, agents.Completed):
         print(type(result).__name__, result)
+        return
+    print("Tools called:", [call.name for call in result.tool_calls])
+    report = await reporter.run(result.text, output_type=TriageReport)
+    print(report.output.model_dump_json(indent=2))
     print("Escalations so far:", ESCALATIONS)
 
 

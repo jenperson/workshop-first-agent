@@ -27,6 +27,17 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 Close and reopen PowerShell, then check that `uv --version` works.
 
+### Get the workshop repo
+
+The clone command is the same as in the guide:
+
+```powershell
+git clone https://github.com/jenperson/workshop-first-agent.git
+cd workshop-first-agent\workshop
+```
+
+No git? On the repo page, select **Code**, then **Download ZIP**, and unzip it. Then open PowerShell in its `workshop` folder.
+
 ## Set up the project
 
 ### Initialize the project
@@ -69,6 +80,8 @@ $env:MISTRAL_API_KEY = "your-key-here"
 uv run agents --version
 ```
 
+You should see `mistralai-agents 1.1.0` or later.
+
 ### Add the mock helpdesk
 
 Create the file, then paste the `helpdesk.py` code from the guide into it:
@@ -101,7 +114,7 @@ The terminal chat is also the same:
 uv run --env-file .env agents chat
 ```
 
-To leave the chat, type `/exit`. The guide's Ctrl+D shortcut is a macOS and Linux convention, so use `/exit` on Windows.
+Type the example prompts listed under "Chat with it" in the guide. To leave the chat, type `/exit`. The guide's Ctrl+D shortcut is a macOS and Linux convention, so use `/exit` on Windows.
 
 ## Give the agent tools · Require approval
 
@@ -109,8 +122,10 @@ These steps change only `main.py`. Run commands are identical to the guide:
 
 ```powershell
 uv run --env-file .env python main.py
-uv run --env-file .env agents chat -m "Triage every open ticket."
+uv run --env-file .env agents chat
 ```
+
+Type the example prompts listed under each chat step in the guide.
 
 ## Teach the agent a skill
 
@@ -129,19 +144,31 @@ uv run --env-file .env python main.py
 
 The sandbox in this step (`BashkitSandbox`) is a Bash interpreter built into the Python package. It doesn't need Git Bash, WSL or Docker on your machine.
 
+When the run starts, you'll see `bashkit: warning: writable mount at … — scripts can modify host files`, with a path in your Windows temp folder. That's expected, as the guide explains: commands the agent runs can only write inside that temporary folder, and the SDK deletes it when the session ends.
+
 ## Connect an external service with MCP · Return structured output · Run the agent
 
 These steps change only `main.py`. Run the same commands as above.
 
 ## Catch up if you fall behind
 
-If the facilitator says to copy a checkpoint, run this from your `ticket-agent` folder inside the repo. Replace `step3` with the step you need:
+If the facilitator says to copy a checkpoint, run this from your `ticket-agent` folder inside the repo. Replace `step3` with the checkpoint you need. Checkpoints are numbered from "Create your first agent", so they're one behind the guide's step list:
+
+| Checkpoint | Guide step |
+|---|---|
+| `step1.py` | Create your first agent |
+| `step2.py` | Give the agent tools |
+| `step3.py` | Require approval before the agent acts |
+| `step4.py` | Teach the agent a skill |
+| `step5.py` | Connect an external service with MCP |
+| `step6.py` | Return structured output |
+
 
 ```powershell
 Copy-Item ..\ticket-agent-complete\step3.py main.py -Force
 ```
 
-For step 4 and later, also copy the skill:
+From `step4.py` on, also copy the skill:
 
 ```powershell
 Copy-Item ..\ticket-agent-complete\skills . -Recurse -Force
@@ -174,7 +201,7 @@ uv add "mistralai-agents[bashkit]==1.1.0"
 
 Everything else on this page stays the same. Emulated Python is somewhat slower, but the workshop's code spends most of its time waiting on the model, not computing.
 
-If that doesn't work on your machine, steps 1 to 3 (first agent, tools, approvals) don't need `bashkit`. Install with `uv add "mistralai-agents==1.1.0"`, follow along to the end of step 3, then pair with a neighbor for the remaining steps.
+If that doesn't work on your machine, the first agent, tools and approvals steps don't need `bashkit`. Install with `uv add "mistralai-agents==1.1.0"`, follow along through "Require approval before the agent acts", then pair with a neighbor for the remaining steps.
 
 ## Troubleshooting
 

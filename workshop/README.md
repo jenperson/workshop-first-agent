@@ -91,7 +91,7 @@ If you completed the pre-work, all of this is already installed. On Windows, use
 7. Return structured output
 8. Run the agent
 
-Each step has a checkpoint in the repo's `workshop/ticket-agent-complete` folder. If you fall behind, copy the checkpoint for the step you're on over your `main.py` and keep going. For example, from your `ticket-agent` folder:
+Each step has a checkpoint in the repo's `workshop/ticket-agent-complete` folder. Checkpoints start at "Create your first agent", so `step1.py` is step 2 above, `step2.py` is step 3, and so on up to `step6.py`, "Return structured output". If you fall behind, copy the checkpoint for the step you're on over your `main.py` and keep going. From `step4.py` on, also copy the skill with `cp -r ../ticket-agent-complete/skills .`. For example, from your `ticket-agent` folder:
 
 ```bash
 cp ../ticket-agent-complete/step3.py main.py
@@ -274,6 +274,12 @@ The SDK also ships a terminal chat that loads the `agent` object from `main.py`:
 uv run --env-file .env agents chat
 ```
 
+Try one of these prompts:
+
+- `What kinds of tickets can you help with?`
+- `How would you decide whether a ticket is urgent?`
+- `What's the status of ticket T-101?` The agent has no tools yet, so watch whether it says it can't see tickets or makes something up. Tools fix this in the next step.
+
 The chat streams replies, shows each tool call as it runs and keeps the conversation history. Type `/exit` or press Ctrl+D to quit. We'll use the chat again once the agent has tools.
 
 ## Give the agent tools
@@ -413,6 +419,9 @@ def escalate_ticket(
     """Escalate a ticket to another team. This pages that team, so use it only when the ticket needs them."""
     if ticket_id not in TICKETS:
         raise agents.ToolError(f"No ticket {ticket_id}. Call list_open_tickets to see valid IDs.")
+    if TICKETS[ticket_id]["status"] == "escalated":
+        # Side effects should be safe to repeat: a model can propose the same call twice.
+        raise agents.ToolError(f"{ticket_id} is already escalated. Don't escalate it again.")
     ESCALATIONS.append({"ticket_id": ticket_id, "team": team, "summary": summary})
     TICKETS[ticket_id]["status"] = "escalated"
     return f"Escalated {ticket_id} to the {team} team."
@@ -462,6 +471,7 @@ if __name__ == "__main__":
 These updates make the following changes:
 
 - `escalate_ticket` changes state, so it has no `read_only_hint`. The `Literal` type limits `team` to three valid values, and the model sees them in the schema.
+- `escalate_ticket` also refuses a ticket that's already escalated. A model can propose the same call twice, for example when a model call is retried, so a tool with side effects should be safe to call again. The [tools documentation](https://docs.mistral.ai/studio/agents/learn/agent/tools) recommends making side-effecting tools idempotent.
 - `agents.PermissionPolicy` gives every tool call one of three [decisions](https://docs.mistral.ai/studio/agents/learn/agent/approvals). `allow` runs the call. `ask` waits for an approval. `deny` refuses the call, and the model is told why. The first matching rule wins, and `default` covers everything else. Starting from `default="deny"` is least privilege: the agent can only do what you list.
 - `ask_a_human` is an approval handler. It receives the tool and its input and returns `AllowApproval()` or `DenyApproval()`. It runs `input()` in a thread because a handler shouldn't block the event loop.
 
@@ -477,11 +487,17 @@ uv run --env-file .env python main.py
 
 The agent reads T-101 and should ask to escalate it to `platform`. Answer `y`, and the escalation appears in `ESCALATIONS`. Run it again and answer `n`. The call doesn't run, and the model reads that it was denied and explains the situation instead.
 
-The terminal chat handles approvals too:
+The terminal chat handles approvals too. Open it:
 
 ```bash
-uv run --env-file .env agents chat -m "Triage every open ticket."
+uv run --env-file .env agents chat
 ```
+
+Then try one of these prompts:
+
+- `Triage every open ticket.` Approve some escalations and deny others.
+- `Escalate T-104 to the docs team.` Answer `n`, and see how the agent explains the denial.
+- `Escalate T-101 to the platform team.` Answer `y`, then ask the same thing again. The second call returns "already escalated" instead of paging the team twice.
 
 `agents chat` prompts `[y]es once / [a]lways in this session / [n]o` for each escalation.
 
@@ -601,6 +617,8 @@ Run the script against T-103:
 uv run --env-file .env python main.py
 ```
 
+When the run starts, you'll see `bashkit: warning: writable mount at … — scripts can modify host files`. That's expected. The sandbox mounts a temporary folder as its workspace, commands the agent runs can only write inside it, and the SDK deletes it when the session ends.
+
 The tool calls now include `skill.read`. T-103 has a workaround (P3), but the customer is on the `enterprise` tier, so the policy raises it to P2 and the agent should ask to escalate it. The reply ends with the one-line summary format from the skill. Try removing the `skill.read` rule and running it again: the call is denied, so the agent can't read its policy and has to guess.
 
 ## Connect an external service with MCP
@@ -693,7 +711,7 @@ Authentication decides *who* the agent is when it calls a service. Authorization
 
 *About 2 minutes.*
 
-Text is good for people. Code that runs after the agent, such as a dashboard or a ticket update, needs fields it can read. Pass a Pydantic model as `output_type`, and the agent's final answer comes back as an instance of it.
+Text is good for people. Code that runs after the agent, such as a dashboard or a ticket update, needs fields it can read. We'll turn the agent's answer into a Pydantic object with one more model call: a small agent with no tools whose only job is formatting.
 
 #### Define the report
 
@@ -714,25 +732,37 @@ class TriageReport(BaseModel):
     reply_or_summary: str = Field(description="The reply to the customer, or the summary sent to the team.")
 ```
 
+Below `TriageReport`, add a second agent that only formats:
+
+```python
+# A second agent with no tools, used only to turn the triage into a typed report. Keeping structured
+# output on a tool-less call means a slow or retried formatting step can never trigger a side effect.
+reporter = agents.Agent(
+    model="mistral-medium-latest",
+    name="triage-reporter",
+    instructions="Turn a ticket triage into a structured report. Use only the facts you're given.",
+)
+```
+
 Then replace `main()` with the following code:
 
 ```python
 async def main() -> None:
-    result = await agent.run("Triage ticket T-103.", output_type=TriageReport, on_approval=ask_a_human)
-    if isinstance(result, agents.Completed):
-        report: TriageReport = result.output
-        print(report.model_dump_json(indent=2))
-        print("Tools called:", [call.name for call in result.tool_calls])
-    else:
+    result = await agent.run("Triage ticket T-103.", on_approval=ask_a_human)
+    if not isinstance(result, agents.Completed):
         print(type(result).__name__, result)
+        return
+    print("Tools called:", [call.name for call in result.tool_calls])
+    report = await reporter.run(result.text, output_type=TriageReport)
+    print(report.output.model_dump_json(indent=2))
     print("Escalations so far:", ESCALATIONS)
 ```
 
 These updates make the following changes:
 
-- `output_type=TriageReport` asks for the final answer as JSON that matches the model. The `Literal` fields limit `severity`, `action` and `team` to values your code already handles.
-- `result.output` is a `TriageReport` instance, not a string, so the next step in your code can read `report.severity` directly.
-- We pass `output_type` to `run()` rather than to the agent, so `agents chat` keeps answering in plain text. To make every turn typed, pass it to `agents.Agent` instead.
+- The triage agent runs as before and answers in text. `reporter` then makes one model call with `output_type=TriageReport`, which asks for JSON that matches the model. The `Literal` fields limit `severity`, `action` and `team` to values your code already handles.
+- `report.output` is a `TriageReport` instance, not a string, so the next step in your code can read `report.output.severity` directly.
+- Why not pass `output_type` to the triage agent? It applies to every model call in the turn, including the ones where the model should be calling tools. In testing, that sometimes stalled after the escalation, and the retried call proposed the same escalation again. Keeping the typed step on an agent with no tools means a retry can never trigger a side effect.
 
 ## Run the agent
 
@@ -751,7 +781,7 @@ Use the following command to triage T-103:
 uv run --env-file .env python main.py
 ```
 
-Approve the escalation when asked. The output is a `TriageReport` in JSON, followed by the tool calls: `client.get_ticket`, `skill.read`, possibly a `deepwiki.*` call and `client.escalate_ticket`.
+Approve the escalation when asked. The tool calls print first, typically `skill.read`, `client.get_ticket`, one or two `deepwiki.ask_wiki_question` calls and `client.escalate_ticket`, followed by the `TriageReport` in JSON. Allowed calls such as DeepWiki run without a prompt, so this list is where you see them. To watch each call live instead, use the chat below.
 
 #### Chat with the agent
 
@@ -765,6 +795,7 @@ Try these prompts, one at a time:
 
 - `List the open tickets and triage each one.`
 - `Why did you give T-104 that severity?`
+- `What does the astral-sh/uv repo say about running behind a proxy?` Watch the `deepwiki` calls appear as they run.
 - `Escalate T-104 to the platform team.` Watch the approval prompt, then answer `n`.
 
 The chat keeps the session history, so follow-up questions work. Each turn is one run of the agent loop: the model calls tools until it has an answer, and the harness runs each call through your permission policy.

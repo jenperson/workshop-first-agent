@@ -4,8 +4,8 @@ PLAN.md
 # Secrets
 .env
 
-# Attendees build their own agent here during the workshop
-workshop/ticket-agent/
+# Attendees' own agent projects: workshop/ticket-agent per the guide, or ticket-agent at the repo root
+ticket-agent/
 
 # Python
 .venv/

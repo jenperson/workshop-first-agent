@@ -42,6 +42,9 @@ def escalate_ticket(
     """Escalate a ticket to another team. This pages that team, so use it only when the ticket needs them."""
     if ticket_id not in TICKETS:
         raise agents.ToolError(f"No ticket {ticket_id}. Call list_open_tickets to see valid IDs.")
+    if TICKETS[ticket_id]["status"] == "escalated":
+        # Side effects should be safe to repeat: a model can propose the same call twice.
+        raise agents.ToolError(f"{ticket_id} is already escalated. Don't escalate it again.")
     ESCALATIONS.append({"ticket_id": ticket_id, "team": team, "summary": summary})
     TICKETS[ticket_id]["status"] = "escalated"
     return f"Escalated {ticket_id} to the {team} team."

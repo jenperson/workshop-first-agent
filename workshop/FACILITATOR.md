@@ -4,13 +4,13 @@
 
 | Time | Block | Attendee artifact | Fallback if behind |
 |---|---|---|---|
-| 0:00–0:31 | Slides (`slides/first-mistral-agent.pptx`) | — | Cut slide 27 to one sentence; do slides 31–33 in one minute |
+| 0:00–0:31 | Slides (`slides/first-mistral-agent.pptx`) | — | Cut slide 28 to one sentence; do slides 32–34 in one minute |
 | 0:31–0:33 | Set up the project (installed in pre-work) | `pyproject.toml`, `.env`, `helpdesk.py` | Pair people up |
 | 0:33–0:36 | Create your first agent | `main.py` = `step1.py` | `cp ../ticket-agent-complete/step1.py main.py` |
 | 0:36–0:41 | Give the agent tools | `main.py` = `step2.py` | `cp ../ticket-agent-complete/step2.py main.py` |
 | 0:41–0:45 | Require approval | `main.py` = `step3.py` | `cp ../ticket-agent-complete/step3.py main.py` |
 | 0:45–0:50 | Teach the agent a skill | `main.py` = `step4.py` + `skills/` | `cp ../ticket-agent-complete/step4.py main.py && cp -r ../ticket-agent-complete/skills .` |
-| 0:50–0:53 | MCP (connectors were covered on slide 20) | `main.py` = `step5.py` | Demo DeepWiki on the projector |
+| 0:50–0:53 | MCP (connectors were covered on slide 21) | `main.py` = `step5.py` | Demo DeepWiki on the projector |
 | 0:53–0:55 | Structured output | `main.py` = `main.py` (step 6) | Show it on the projector |
 | 0:55–1:00 | Wrap-up and Q&A | — | — |
 
@@ -54,18 +54,18 @@
 
 ### Slides (0:00–0:31)
 
-Speaker notes, with cumulative times for all 37 slides, are in `slides/speaker-notes.md`. The four ideas to land:
+Speaker notes, with cumulative times for all 38 slides, are in `slides/speaker-notes.md`. The four ideas to land:
 
-1. **Who decides the next step?** With plain code, you do when you write it. With a workflow, you do, as rules Studio runs durably. With an agent, the model does at run time. Slides 12 and 18 make it visual: if you can draw the flowchart before it runs, it's a workflow. If you can only draw the boundaries, it's an agent.
+1. **Who decides the next step?** With plain code, you do when you write it. With a workflow, you do, as rules Studio runs durably. With an agent, the model does at run time. Slides 13 and 19 make it visual: if you can draw the flowchart before it runs, it's a workflow. If you can only draw the boundaries, it's an agent.
 2. **Determinism is something a workflow enforces and an agent can't promise.** Workflows replay their code against a recorded event history, so the same input takes the same steps. If a step must happen the same way every time, it belongs in rules, not in an agent's hands.
 3. **In production, someone will ask why.** Every audit asks what happened, who approved it and whether it would happen again. The pattern that answers all three: a workflow that owns the process, with an agent inside one read-only step and a person approving before anything changes.
 4. **Every capability is also a permission.** Tools, skills and MCP servers all go through the same permission policy. Connectors add *whose identity* the agent uses.
 
-Two statement slides frame this. Slide 3, "When your hammer is an agent, every problem looks like a nail", sets up the talk: most of it is about knowing when *not* to reach for an agent. Slide 7, "Ask your coding agent to explain the code", encourages people to stay curious and ask a coding agent about any code they don't understand, including today's.
+Slide 6 introduces the running example, a ticket triage system, with the four tickets attendees will triage in the build. Two statement slides frame this. Slide 3, "When your hammer is an agent, every problem looks like a nail", sets up the talk: most of it is about knowing when *not* to reach for an agent. Slide 8, "Ask your coding agent to explain the code", encourages people to stay curious and ask a coding agent about any code they don't understand, including today's.
 
 ### Set up the project (0:31–0:33)
 
-- Put slide 36 (workshop credits) on screen and leave it there for the whole setup block. Attendees scan the QR code or open the link, sign in and redeem the code on the slide before their first `uv run`.
+- Put slide 37 (workshop credits) on screen and leave it there for the whole setup block. Attendees scan the QR code or open the link, sign in and redeem the code on the slide before their first `uv run`.
 
 - **Windows attendees:** point them to `WINDOWS.md` before you start. The three things that trip people up are:
   - No `touch`. Use `New-Item`.
@@ -100,14 +100,14 @@ Two statement slides frame this. Slide 3, "When your hammer is an agent, every p
 
 ### MCP and connectors (0:50–0:53)
 
-- Spend these 3 minutes on DeepWiki live. Connectors and the identity question were covered on slide 20; point attendees to the read-along in the README for later.
+- Spend these 3 minutes on DeepWiki live. Connectors and the identity question were covered on slide 21; point attendees to the read-along in the README for later.
 - The question to ask the room: "If this agent posts a comment in Linear, *whose name* is on it?" With a connector, it's the user who ran the session. With an MCP token or a secret, it's whoever owns that credential.
 - `agents chat` can't answer sign-in callbacks. It refuses them automatically. That's one reason connectors need an app with `on_sign_in=`, or a connection made in Studio beforehand.
 - **Optional live demo** (only if you've already connected GitHub in Studio): add `connectors=[agents.connector("github")]` and ask "What are my most recent GitHub notifications?" Don't attempt this without testing it first.
 
 ### Structured output and wrap-up (0:53–1:00)
 
-- `output_type` on `run()`, not on the agent, so chat stays plain text.
+- Structured output runs on a separate `reporter` agent with no tools (`mistral-medium-latest`). If asked why: `output_type` applies to every model call in a turn, and in testing, structured-output calls to `mistral-large-4` sometimes stalled. A stalled call that's retried while tools are still available can propose the same escalation again. It's a good real-world example of keeping a typed step separate from side effects.
 - If there's time, show the deploy path from the projector only: `git init && git add -A && git commit -m "ticket agent" && uv run --env-file .env agents deploy`, then the trace in Studio. Deploying needs the right workspace role, so don't ask attendees to do it.
 - Close on the component map slide and the "Next steps" links in the README.
 
