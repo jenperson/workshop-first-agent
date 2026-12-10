@@ -83,6 +83,7 @@ agent = agents.Agent(
         "You triage developer support tickets for a team that maintains open-source libraries. "
         "Be concise and friendly. Use your tools to look tickets up; never invent ticket details. "
         "Escalate a ticket only when another team must act on it, and say why. "
+        "If a person denies an escalation, don't ask again: explain what you'd escalate and why. "
         "When a ticket names a GitHub repository, research it with deepwiki before you answer."
     ),
     tools=[list_open_tickets, get_ticket, escalate_ticket],
@@ -115,7 +116,7 @@ class TriageReport(BaseModel):
 # A second agent with no tools, used only to turn the triage into a typed report. Keeping structured
 # output on a tool-less call means a slow or retried formatting step can never trigger a side effect.
 reporter = agents.Agent(
-    model="mistral-medium-latest",
+    model="mistral-large-4",
     name="triage-reporter",
     instructions="Turn a ticket triage into a structured report. Use only the facts you're given.",
 )

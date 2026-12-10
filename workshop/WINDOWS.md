@@ -47,10 +47,10 @@ These are the same commands as in the guide. Run them from the `workshop` folder
 ```powershell
 uv init --bare --python 3.12 --pin-python ticket-agent
 cd ticket-agent
-uv add "mistralai-agents[bashkit]==1.1.0"
+uv add "mistralai-agents[bashkit]==1.2.1"
 ```
 
-Keep the quotes around `mistralai-agents[bashkit]==1.1.0`. Without them, PowerShell can misread the square brackets.
+Keep the quotes around `mistralai-agents[bashkit]==1.2.1`. Without them, PowerShell can misread the square brackets.
 
 ### Add your API key
 
@@ -80,7 +80,7 @@ $env:MISTRAL_API_KEY = "your-key-here"
 uv run agents --version
 ```
 
-You should see `mistralai-agents 1.1.0` or later.
+You should see `mistralai-agents 1.2.1` or later.
 
 ### Add the mock helpdesk
 
@@ -196,12 +196,12 @@ The fix is to use the x64 build of Python, which Windows on ARM runs through its
 ```powershell
 uv init --bare --python cpython-3.12-windows-x86_64-none --pin-python ticket-agent
 cd ticket-agent
-uv add "mistralai-agents[bashkit]==1.1.0"
+uv add "mistralai-agents[bashkit]==1.2.1"
 ```
 
 Everything else on this page stays the same. Emulated Python is somewhat slower, but the workshop's code spends most of its time waiting on the model, not computing.
 
-If that doesn't work on your machine, the first agent, tools and approvals steps don't need `bashkit`. Install with `uv add "mistralai-agents==1.1.0"`, follow along through "Require approval before the agent acts", then pair with a neighbor for the remaining steps.
+If that doesn't work on your machine, the first agent, tools and approvals steps don't need `bashkit`. Install with `uv add "mistralai-agents==1.2.1"`, follow along through "Require approval before the agent acts", then pair with a neighbor for the remaining steps.
 
 ## Troubleshooting
 

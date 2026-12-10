@@ -97,6 +97,8 @@ Each step has a checkpoint in the repo's `workshop/ticket-agent-complete` folder
 cp ../ticket-agent-complete/step3.py main.py
 ```
 
+If you hit an error, see [Troubleshooting](#troubleshooting) at the end of this guide.
+
 ## Set up the project
 
 *About 2 minutes, with the pre-work done.*
@@ -110,7 +112,7 @@ From the `workshop` folder of the repo, use the following commands to create a p
 ```bash
 uv init --bare --python 3.12 --pin-python ticket-agent
 cd ticket-agent
-uv add "mistralai-agents[bashkit]==1.1.0"
+uv add "mistralai-agents[bashkit]==1.2.1"
 ```
 
 - `--bare` creates only a `pyproject.toml`, and `--pin-python` writes a `.python-version` file so every `uv run` uses 3.12. The SDK supports Python 3.12 to 3.14.
@@ -142,7 +144,7 @@ Use the following command to print the SDK version:
 uv run agents --version
 ```
 
-You should see `mistralai-agents 1.1.0` or later.
+You should see `mistralai-agents 1.2.1` or later.
 
 #### Add the mock helpdesk
 
@@ -282,6 +284,8 @@ Try one of these prompts:
 
 The chat streams replies, shows each tool call as it runs and keeps the conversation history. Type `/exit` or press Ctrl+D to quit. We'll use the chat again once the agent has tools.
 
+**Checkpoint:** your `main.py` should now match [`step1.py`](ticket-agent-complete/step1.py), apart from comments. If it doesn't run, compare the two, or copy the checkpoint over your file.
+
 ## Give the agent tools
 
 *About 5 minutes.*
@@ -367,7 +371,9 @@ Use the following command to run the script:
 uv run --env-file .env python main.py
 ```
 
-The agent should call `list_open_tickets`, then `get_ticket` for the tickets it wants to read, and pick T-101, the production outage. The last line lists the tool calls as `client.list_open_tickets` and `client.get_ticket`. Your tools live in the `client` namespace, and these stable IDs are what permission rules match in the next step.
+The agent calls `list_open_tickets`, then `get_ticket` for the tickets it wants to read, and picks T-101, the production outage. The last line lists the tool calls as `client.list_open_tickets` and `client.get_ticket`. Your tools live in the `client` namespace, and these stable IDs are what permission rules match in the next step.
+
+**Checkpoint:** your `main.py` should now match [`step2.py`](ticket-agent-complete/step2.py), apart from comments. If it doesn't run, compare the two, or copy the checkpoint over your file.
 
 ## Require approval before the agent acts
 
@@ -443,7 +449,8 @@ agent = agents.Agent(
     instructions=(
         "You triage developer support tickets for a team that maintains open-source libraries. "
         "Be concise and friendly. Use your tools to look tickets up; never invent ticket details. "
-        "Escalate a ticket only when another team must act on it, and say why."
+        "Escalate a ticket only when another team must act on it, and say why. "
+        "If a person denies an escalation, don't ask again: explain what you'd escalate and why."
     ),
     tools=[list_open_tickets, get_ticket, escalate_ticket],
     permission_policy=policy,
@@ -473,6 +480,7 @@ These updates make the following changes:
 - `escalate_ticket` changes state, so it has no `read_only_hint`. The `Literal` type limits `team` to three valid values, and the model sees them in the schema.
 - `escalate_ticket` also refuses a ticket that's already escalated. A model can propose the same call twice, for example when a model call is retried, so a tool with side effects should be safe to call again. The [tools documentation](https://docs.mistral.ai/studio/agents/learn/agent/tools) recommends making side-effecting tools idempotent.
 - `agents.PermissionPolicy` gives every tool call one of three [decisions](https://docs.mistral.ai/studio/agents/learn/agent/approvals). `allow` runs the call. `ask` waits for an approval. `deny` refuses the call, and the model is told why. The first matching rule wins, and `default` covers everything else. Starting from `default="deny"` is least privilege: the agent can only do what you list.
+- The new last sentence of the instructions tells the agent what to do when a person says no. Without it, the model tends to ask for the same escalation again, because it still thinks the ticket needs it.
 - `ask_a_human` is an approval handler. It receives the tool and its input and returns `AllowApproval()` or `DenyApproval()`. It runs `input()` in a thread because a handler shouldn't block the event loop.
 
 If nothing answers an `ask`, `agent.run()` returns `agents.Blocked` and the call waits, by default for up to an hour. Your app can answer it later by ID, even from another process.
@@ -485,7 +493,7 @@ Run the script and answer the prompt:
 uv run --env-file .env python main.py
 ```
 
-The agent reads T-101 and should ask to escalate it to `platform`. Answer `y`, and the escalation appears in `ESCALATIONS`. Run it again and answer `n`. The call doesn't run, and the model reads that it was denied and explains the situation instead.
+The agent reads T-101 and asks to escalate it to `platform`. Answer `y`, and the escalation appears in `ESCALATIONS`. Run it again and answer `n`. The call doesn't run, and the model reads that it was denied and explains which team should take the ticket instead.
 
 The terminal chat handles approvals too. Open it:
 
@@ -500,6 +508,8 @@ Then try one of these prompts:
 - `Escalate T-101 to the platform team.` Answer `y`, then ask the same thing again. The second call returns "already escalated" instead of paging the team twice.
 
 `agents chat` prompts `[y]es once / [a]lways in this session / [n]o` for each escalation.
+
+**Checkpoint:** your `main.py` should now match [`step3.py`](ticket-agent-complete/step3.py), apart from comments. If it doesn't run, compare the two, or copy the checkpoint over your file.
 
 ## Teach the agent a skill
 
@@ -592,7 +602,8 @@ agent = agents.Agent(
     instructions=(
         "You triage developer support tickets for a team that maintains open-source libraries. "
         "Be concise and friendly. Use your tools to look tickets up; never invent ticket details. "
-        "Escalate a ticket only when another team must act on it, and say why."
+        "Escalate a ticket only when another team must act on it, and say why. "
+        "If a person denies an escalation, don't ask again: explain what you'd escalate and why."
     ),
     tools=[list_open_tickets, get_ticket, escalate_ticket],
     permission_policy=policy,
@@ -619,7 +630,9 @@ uv run --env-file .env python main.py
 
 When the run starts, you'll see `bashkit: warning: writable mount at … — scripts can modify host files`. That's expected. The sandbox mounts a temporary folder as its workspace, commands the agent runs can only write inside it, and the SDK deletes it when the session ends.
 
-The tool calls now include `skill.read`. T-103 has a workaround (P3), but the customer is on the `enterprise` tier, so the policy raises it to P2 and the agent should ask to escalate it. The reply ends with the one-line summary format from the skill. Try removing the `skill.read` rule and running it again: the call is denied, so the agent can't read its policy and has to guess.
+The tool calls now include `skill.read`. T-103 has a workaround (P3), but the customer is on the `enterprise` tier, so the policy raises it to P2 and the agent asks to escalate it, usually to `sdk`. The reply includes the one-line summary format from the skill, such as `T-103 · P2 · escalated to sdk`. Try removing the `skill.read` rule and running it again: the call is denied, so the agent can't read its policy and has to guess.
+
+**Checkpoint:** your `main.py` should now match [`step4.py`](ticket-agent-complete/step4.py), apart from comments, and `skills/triage-policy/SKILL.md` should match [the reference skill](ticket-agent-complete/skills/triage-policy/SKILL.md). If it doesn't run, compare the two, or copy the checkpoint over your file.
 
 ## Connect an external service with MCP
 
@@ -644,6 +657,7 @@ Update the instructions so the agent knows when to use the server:
         "You triage developer support tickets for a team that maintains open-source libraries. "
         "Be concise and friendly. Use your tools to look tickets up; never invent ticket details. "
         "Escalate a ticket only when another team must act on it, and say why. "
+        "If a person denies an escalation, don't ask again: explain what you'd escalate and why. "
         "When a ticket names a GitHub repository, research it with deepwiki before you answer."
     ),
 ```
@@ -669,7 +683,9 @@ These updates make the following changes:
 - The dictionary key, `deepwiki`, becomes the namespace. The tools' IDs are `deepwiki.ask_wiki_question` and so on, which is why one `deepwiki.*` rule covers all of them.
 - If a server is down or rejects a credential, the run doesn't fail. The session drops that server for the turn and emits an `agents.Notice` explaining why.
 
-T-102 asks how to stream with `mistralai/client-python`. The tool calls should show the agent researching the repository with a `deepwiki.*` tool, then drafting a reply instead of escalating, because the skill says a P3 ticket from a free-tier customer gets a reply.
+T-102 asks how to stream with `mistralai/client-python`. The tool calls show the agent researching the repository with a `deepwiki.*` tool, then drafting a reply instead of escalating, because the skill says a P3 ticket from a free-tier customer gets a reply.
+
+**Checkpoint:** your `main.py` should now match [`step5.py`](ticket-agent-complete/step5.py), apart from comments. If it doesn't run, compare the two, or copy the checkpoint over your file.
 
 #### Understand connectors
 
@@ -738,7 +754,7 @@ Below `TriageReport`, add a second agent that only formats:
 # A second agent with no tools, used only to turn the triage into a typed report. Keeping structured
 # output on a tool-less call means a slow or retried formatting step can never trigger a side effect.
 reporter = agents.Agent(
-    model="mistral-medium-latest",
+    model="mistral-large-4",
     name="triage-reporter",
     instructions="Turn a ticket triage into a structured report. Use only the facts you're given.",
 )
@@ -762,7 +778,9 @@ These updates make the following changes:
 
 - The triage agent runs as before and answers in text. `reporter` then makes one model call with `output_type=TriageReport`, which asks for JSON that matches the model. The `Literal` fields limit `severity`, `action` and `team` to values your code already handles.
 - `report.output` is a `TriageReport` instance, not a string, so the next step in your code can read `report.output.severity` directly.
-- Why not pass `output_type` to the triage agent? It applies to every model call in the turn, including the ones where the model should be calling tools. In testing, that sometimes stalled after the escalation, and the retried call proposed the same escalation again. Keeping the typed step on an agent with no tools means a retry can never trigger a side effect.
+- Why not pass `output_type` to the triage agent? It applies to every model call in the turn, including the ones where the model should be calling tools. In testing on an earlier SDK version, that sometimes stalled after the escalation, and the retried call proposed the same escalation again. Keeping the typed step on an agent with no tools means a retry can never trigger a side effect.
+
+**Checkpoint:** your `main.py` should now match [`step6.py`](ticket-agent-complete/step6.py), apart from comments. If it doesn't run, compare the two, or copy the checkpoint over your file.
 
 ## Run the agent
 
@@ -799,6 +817,29 @@ Try these prompts, one at a time:
 - `Escalate T-104 to the platform team.` Watch the approval prompt, then answer `n`.
 
 The chat keeps the session history, so follow-up questions work. Each turn is one run of the agent loop: the model calls tools until it has an answer, and the harness runs each call through your permission policy.
+
+## Troubleshooting
+
+If you're on Windows, the [Windows companion sheet](WINDOWS.md) covers PowerShell-specific problems, such as a `.env` file that doesn't load.
+
+#### Setup
+
+- **`KeyError: 'Required environment variable is not set: MISTRAL_CLIENT_API_KEY'`:** your key isn't loaded. Check that `.env` contains `MISTRAL_API_KEY=...` and that your command includes `--env-file .env`. A key exported in your shell takes precedence over the one in `.env`.
+- **`Failed to spawn: agents` or `agents: command not found`:** the `uv add` step failed. Run it again and read the first error it prints.
+- **`403 Forbidden` from a package index:** your company's package proxy is blocking a package. Tell the facilitator. Adding an older version of the blocked package to the `uv add` line usually works around it.
+- **`ModuleNotFoundError: No module named 'helpdesk'`:** run the commands from your `ticket-agent` folder, next to `helpdesk.py`.
+- **`cp: ../ticket-agent-complete/...: No such file or directory`:** your project isn't in the repo's `workshop` folder, so the catch-up path doesn't resolve. Use the full path to `workshop/ticket-agent-complete` instead.
+
+#### While the agent runs
+
+- **The run seems stuck:** a triage usually takes from 10 seconds to just over a minute, because the model reads tickets, the skill and sometimes DeepWiki before it answers. To watch progress, use `agents chat`, which shows each tool call as it runs. If nothing happens for two minutes, press Ctrl+C and run it again.
+- **`bashkit: warning: writable mount at … — scripts can modify host files`:** expected from the skill step on. See [Teach the agent a skill](#teach-the-agent-a-skill).
+- **A long `agents_sdk_local_runtime_closed_open_sessions` warning after Ctrl+C:** harmless. The SDK is telling you it closed the session you interrupted.
+- **`tool arguments do not satisfy the declared input schema` in a tool result:** the model left out or misspelled an argument. It reads the error and usually retries with the right arguments, so you don't need to do anything.
+- **`Tool call denied by permission policy.`:** a tool isn't allowed by your policy. With `default="deny"`, every tool needs a rule, including `skill.read` and `deepwiki.*`.
+- **An error saying skills `cannot hold files`:** the agent has skills but no sandbox. Add `environment=agents.BashkitSandbox()` to the agent.
+- **DeepWiki isn't called, or the session reports it as unreachable:** if the server is down, the run continues without it for that turn. Try again later, and remember that DeepWiki calls run without an approval prompt, so check the "Tools called" line or use `agents chat` to see them.
+- **The agent proposes the same escalation twice:** answer `n`. With the "already escalated" check in `escalate_ticket`, a repeated escalation is refused even if you answer `y`.
 
 ## Success! You built a Mistral agent
 

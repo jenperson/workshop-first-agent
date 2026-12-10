@@ -28,20 +28,43 @@ Other options are in the [uv installation guide](https://docs.astral.sh/uv/getti
 2. Create an API key. See [API keys](https://docs.mistral.ai/admin/identity-access/api-keys) if you can't find the option, or if your workspace doesn't let you create one. If it doesn't, tell the organizer before the session.
 3. Save the key somewhere safe. You'll paste it into a `.env` file during the workshop.
 
+### Check that your key works
+
+Send one small request with your key. Replace `YOUR_KEY` with the key you just created.
+
+- **macOS / Linux:**
+
+  ```bash
+  curl -s https://api.mistral.ai/v1/chat/completions \
+    -H "Authorization: Bearer YOUR_KEY" \
+    -H "Content-Type: application/json" \
+    -d '{"model": "mistral-medium-latest", "messages": [{"role": "user", "content": "Reply with the single word: ready"}]}'
+  ```
+
+- **Windows (PowerShell):**
+
+  ```powershell
+  $headers = @{ Authorization = "Bearer YOUR_KEY" }
+  $body = '{"model": "mistral-medium-latest", "messages": [{"role": "user", "content": "Reply with the single word: ready"}]}'
+  Invoke-RestMethod -Uri https://api.mistral.ai/v1/chat/completions -Method Post -Headers $headers -ContentType "application/json" -Body $body
+  ```
+
+If it works, the response includes `"content": "ready"` (PowerShell shows it under `choices`). If you see `{"detail":"Invalid API Key"}`, the key is wrong or wasn't copied in full: create a new one. If you get an error about billing, quota or credits, that's fine: you'll redeem workshop credits at the start of the session. For any other error, tell the organizer before the session.
+
 ## 3. Download Python and the Agents SDK ahead of time
 
 This command downloads Python 3.12 and the Agents SDK into uv's cache, so the workshop install is fast even on conference Wi-Fi:
 
 ```bash
-uvx --python 3.12 --from "mistralai-agents[bashkit]==1.1.0" agents --version
+uvx --python 3.12 --from "mistralai-agents[bashkit]==1.2.1" agents --version
 ```
 
-You should see `mistralai-agents 1.1.0`.
+You should see `mistralai-agents 1.2.1`.
 
 On Windows ARM64, use the x64 Python build instead (see `WINDOWS.md`):
 
 ```powershell
-uvx --python cpython-3.12-windows-x86_64-none --from "mistralai-agents[bashkit]==1.1.0" agents --version
+uvx --python cpython-3.12-windows-x86_64-none --from "mistralai-agents[bashkit]==1.2.1" agents --version
 ```
 
 ## 4. Get the workshop repo

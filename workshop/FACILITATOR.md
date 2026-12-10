@@ -42,7 +42,7 @@
   ```
 
 - [ ] Check that DeepWiki is up: `curl -sI https://mcp.deepwiki.com/mcp`.
-- [ ] Check for a new `mistralai-agents` release. The SDK is in public preview, and the workshop pins `1.1.0`.
+- [ ] Check for a new `mistralai-agents` release. The SDK is in public preview, and the workshop pins `1.2.1`.
 
 ### On the day
 
@@ -73,7 +73,7 @@ Slide 6 introduces the running example, a ticket triage system, with the four ti
   - On ARM64 laptops, `bashkit` has no native build. Use the x64-Python command in `WINDOWS.md`.
 
 - If someone sees `Failed to spawn: agents`, the `uv add` step failed. Read the error above it.
-- If a corporate proxy returns `403 Forbidden` for a package, add an older version of that package to the `uv add` line. On the development machine, `cachetools 7.3.5` was blocked, and `uv add "mistralai-agents[bashkit]==1.1.0" "cachetools<7.3.5"` fixed it.
+- If a corporate proxy returns `403 Forbidden` for a package, add an older version of that package to the `uv add` line. On the development machine, `cachetools 7.3.5` was blocked, and `uv add "mistralai-agents[bashkit]==1.2.1" "cachetools<7.3.5"` fixed it.
 - `KeyError: 'Required environment variable is not set: MISTRAL_CLIENT_API_KEY'` means the key isn't loaded. Check `.env` and the `--env-file .env` flag.
 
 ### First agent (0:33–0:36)
@@ -90,6 +90,7 @@ Slide 6 introduces the running example, a ticket triage system, with the four ti
 
 - Frame it as authorization *inside* the agent. It's the agent equivalent of least-privilege IAM.
 - Run it twice live, once with `y` and once with `n`, and show that a denial doesn't crash the turn. The model reads "denied" and adapts.
+- Point at the last sentence of the instructions: "If a person denies an escalation, don't ask again." In testing without it, the model asked for the same denied escalation up to three times. With it, it asked once and explained. It's a good example of an agent needing to be told how to handle "no".
 - In `agents chat`, the prompt offers `[a]lways in this session`. That allows the same call *with the same arguments* for the rest of the session.
 
 ### Skills (0:45–0:50)
@@ -107,7 +108,7 @@ Slide 6 introduces the running example, a ticket triage system, with the four ti
 
 ### Structured output and wrap-up (0:53–1:00)
 
-- Structured output runs on a separate `reporter` agent with no tools (`mistral-medium-latest`). If asked why: `output_type` applies to every model call in a turn, and in testing, structured-output calls to `mistral-large-4` sometimes stalled. A stalled call that's retried while tools are still available can propose the same escalation again. It's a good real-world example of keeping a typed step separate from side effects.
+- Structured output runs on a separate `reporter` agent with no tools. If asked why: `output_type` applies to every model call in a turn, and in testing on SDK 1.1.0, structured-output calls to `mistral-large-4` sometimes stalled. SDK 1.2.1 didn't reproduce the stall in testing, but the separation still matters. A stalled call that's retried while tools are still available can propose the same escalation again. It's a good real-world example of keeping a typed step separate from side effects.
 - If there's time, show the deploy path from the projector only: `git init && git add -A && git commit -m "ticket agent" && uv run --env-file .env agents deploy`, then the trace in Studio. Deploying needs the right workspace role, so don't ask attendees to do it.
 - Close on the component map slide and the "Next steps" links in the README.
 
