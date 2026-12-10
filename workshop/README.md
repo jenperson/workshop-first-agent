@@ -593,7 +593,7 @@ policy = agents.PermissionPolicy(
 )
 ```
 
-Finally, add `environment` and `skills` to the agent, and change the prompt in `main()` to `"Triage ticket T-103."`:
+Next, add `environment` and `skills` to the agent:
 
 ```python
 agent = agents.Agent(
@@ -614,10 +614,23 @@ agent = agents.Agent(
 )
 ```
 
+Finally, replace `main()` so it triages T-103 and shows which tools the agent called:
+
+```python
+async def main() -> None:
+    result = await agent.run("Triage ticket T-103.", on_approval=ask_a_human)
+    print(type(result).__name__)
+    print(result.text)
+    if isinstance(result, agents.Completed):
+        print("Tools called:", [call.name for call in result.tool_calls])
+    print("Escalations so far:", ESCALATIONS)
+```
+
 These updates make the following changes:
 
 - `environment` gives the agent a [sandbox](https://docs.mistral.ai/studio/agents/learn/environment/local-sandboxes), a place to run shell commands and keep files. An agent has none by default, and skills are served as files, so the SDK refuses skills without one. `BashkitSandbox` is an in-process Bash interpreter. For Python, git or full isolation, use `LocalDockerSandbox` or `MistralSandbox`.
 - `skills` takes a list of skill bundles. `LocalSkillBundle.from_directory` copies the folder into the sandbox. Skills stored in Studio can go in the same list as `agents.RegistrySkill`.
+- `result.tool_calls` lists every tool call in the turn, including built-in ones such as `skill.read`. Calls your policy allows run without a prompt, so this line is how you see them.
 - The new permission rule matters. With `default="deny"`, the built-in `skill.read` tool is denied like any other tool, and the agent would never see the policy. **Every capability you add needs a rule.**
 
 #### Run it
